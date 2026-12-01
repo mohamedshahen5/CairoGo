@@ -1,0 +1,34 @@
+{
+    "review_disagreements": [
+        {
+            "review_id": "c5b128e1f6",
+            "nb_pred": "Very bad",
+            "svm_pred": "Very good",
+            "why": "NB was pulled to 'Very bad' by complaint phrases like 'on hold' and 'called to', whereas the SVM weighted the praise words 'good' and 'delicious' more heavily."
+        },
+        {
+            "review_id": "c8b13a1b6d",
+            "nb_pred": "Very bad",
+            "svm_pred": "Excellent",
+            "why": "The review is very short, so NB relied on complaint phrases 'no food' and '35 minutes', but the SVM only had weak evidence and leaned on the word 'judge'."
+        },
+        {
+            "review_id": "521fe339fa",
+            "nb_pred": "Very good",
+            "svm_pred": "Bad",
+            "why": "While the SVM used the negation phrase 'wasn't impressed' to predict 'Bad', NB was influenced by common words like 'the', 'and' and 'dine' found in many positive reviews."
+        },
+        {
+            "review_id": "4ec6787e11",
+            "nb_pred": "Good",
+            "svm_pred": "Excellent",
+            "why": "NB treated 'stars for' and 'where was' as signs of a middling review; contrarily, the SVM picked up 'love this', which is a phrasing that strongly indicates the top rating."
+        },
+        {
+            "review_id": "aa35360ad4",
+            "nb_pred": "Good",
+            "svm_pred": "Bad",
+            "why": "NB was pulled to 'Good' by the polite opening 'is ok', while the SVM caught the real complaint in 'overpriced' and predicted 'Bad'."
+        }
+    ]
+}
