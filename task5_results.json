@@ -1,0 +1,34 @@
+{
+    "local_k": {
+        "k_selected_on": "train_only",
+        "n_resamples": 5,
+        "delta_cost_mean": 0.0139,
+        "delta_cost_std": 0.005,
+        "claim": "worse",
+        "mean_k_by_zone_type": {
+            "airport": 15.1,
+            "downtown": 16.65,
+            "midtown": 21.98,
+            "new_city": 16.45,
+            "suburb": 15.72
+        },
+        "failure_case_trip_ids": [
+            123749,
+            125281,
+            126957
+        ],
+        "failure_reasons": [
+            "While its 3 nearest training points all had a consensus of 0 with small k values (5, 3, 3), the fixed k=21 model averaged a wider neighbourhood in which 38% of trips failed, which is why it would have flagged this trip and Local-k did not.",
+            "This trip is a long and expensive request at high surge (22.7 km, 236 EGP, surge 1.8), which is a combination that few training trips share; contrarily to typical requests, its nearest neighbours were not truly similar, and their consensus was based on only k=3 successful trips.",
+            "Both Local-k and the fixed k=21 model predicted zero risk, since none of its nearest training trips failed; on the other hand, the trip still failed, which suggests the cause was something the request features do not record."
+        ]
+    },
+    "validation": {
+        "local_k": {
+            "auc": 0.8875,
+            "recall_at_15": 0.5563,
+            "brier": 0.0927,
+            "cost": 0.2965
+        }
+    }
+}

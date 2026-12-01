@@ -1,0 +1,28 @@
+{
+    "segmentation": {
+        "method": "kmeans",
+        "k": 5,
+        "features": [
+            "log_n_requests",
+            "fail_rate",
+            "avg_fare",
+            "avg_distance",
+            "avg_surge",
+            "night_share",
+            "peak_share",
+            "tenure_days",
+            "tier_num"
+        ],
+        "scaled": true,
+        "silhouette": 0.188,
+        "stability_ari": 0.982,
+        "stability_method": "mean ARI between the final model (seed 42) and 5 reruns with seeds 1-5, n_init=10"
+    },
+    "segment_interpretations": {
+        "0": "Rush-hour riders (16.0% of training customers): 87% of trips at peak times, highest surge (1.53), lowest failure rate (5%).",
+        "1": "Night riders (17.9% of training customers): 86% of trips between 10 pm and 5 am, cheap fares (81 EGP), 23% failure rate.",
+        "2": "Long-distance riders (13.7% of training customers): longest trips (19.4 km), highest fares (162 EGP), highest failure rate (28%).",
+        "3": "Occasional off-peak riders (22.2% of training customers): fewest requests (2.35), mostly bronze tier (avg 0.24), newest (158 days), 25% failure rate.",
+        "4": "Loyal regulars (30.3% of training customers): most requests (8.5 each), mostly silver/gold tier (avg 1.67), longest tenure (197 days), 18% failure rate."
+    }
+}
