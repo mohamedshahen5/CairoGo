@@ -1,116 +1,45 @@
-# CairoGo Operations — Team Analysis & Repository Documentation
+# CairoGo Operations — Team Submission (Pack v00)
 
-## 1. Project Overview & Team Roles
-This repository implements the end-to-end operational dispatch failure prediction, customer segmentation, and decision policy for CairoGo.
-
-* **Member A (Data Cleaner / Auditor):**
-  * Built `prep.py`: centralized data cleaning and preprocessing (`clean_requests`).
-  * Defined and froze the chronological time split (`FROZEN_CUT_DATE = 2026-08-12`).
-  * Completed **Task 1** (Audit: Join, Shift, Leakage, Confounding), **Task 2** (Missingness & MNAR), and **Task 6** (Recent-period degradation audit & repair).
-* **Member B (Predictive Modeler):**
-  * Model exploration (Logistic, HGB, kNN, Neural Net) and final predictor pipeline.
-  * Authors `predict.py` using `prep.clean_requests`.
-* **Member C (Customer Segmentation):**
-  * K-Means clustering, silhouette/ARI diagnostics, and segment interpretations.
-* **Member D (Local-k & Decision Analysis):**
-  * Spatial kNN / Local-k implementation and policy simulation under dispatch capacity.
+**Private GitHub Repository:** https://github.com/mohamedshahen5/CairoGo  
+**Team ID (Leader):** `20236025` | **Data Pack Version:** `0` (`CairoGo_pack_v00`)
 
 ---
 
-## 2. Frozen Time Split (Shared by Members B, C, D)
+## 1. Team Roster & Task Attribution
 
-To prevent data leakage and guarantee that all team members benchmark models on the identical training and validation observations, the team uses a single **frozen chronological time split**:
+| Role | Student | ID | Responsibilities |
+|---|---|---|---|
+| **Member A** | Mohamed Khaled | `20236084` | **Part 1 (Tasks 1, 2, 6):** Data audit (join loss, unit shift `distance_km` on `2026-08-26`, target leakage removal, `zone_type` confounding), MNAR missingness analysis, recent-period degradation repair (`prep.py`), and shared chronological split (`FROZEN_CUT_DATE = 2026-08-12`). |
+| **Member B** | Reem Youssef | `20236040` | **Part 1 (Tasks 3, 3b, 8):** Chronological model comparison (Logistic Regression, HistGradientBoosting, scaled & unscaled kNN, scaled & unscaled MLPClassifier), final model export (`model.joblib`), `predict.py` CLI, and `holdout_predictions.csv`. |
+| **Member C** | Rahma Hisham | `20236034` | **Part 1 (Tasks 4, 5, 7):** Customer segmentation (`KMeans`, $k=5$, `segments.csv`), from-scratch Local-k kNN research across 5 forward-in-time resamples, and NLP review classification disagreement analysis (Naive Bayes vs. Linear SVM). |
+| **Member D (Leader)** | Jana Ayman | `20236025` | **Part 2, Part 3 & Final Assembly:** Customer history builder (`build_history.py`, `customer_history.csv`), constrained decision policy (`policy.py`, `decisions.csv`), Part 2 validation analyses (baseline comparison, segment-informed policy test, Platt calibration, bootstrap uncertainty, error by `pickup_zone_type`), FastAPI + Docker service (`service/`), Streamlit dashboard (`dashboard/`), final merged `results.json`, `team_analysis.ipynb`, and `T_20236025.zip`. |
 
-* **Cut Date:** **`2026-08-12`** (Last 14 days of `trips.csv` as validation, as specified in `memo_3`)
-* **Training Set:** `2026-05-01` through `2026-08-11` ($23,664$ requests, $\approx 87.1\%$)
-* **Validation Set:** `2026-08-12` through `2026-08-25` ($3,518$ requests, $\approx 12.9\%$)
+---
 
-### How to use the Frozen Split:
-```python
-from prep import clean_requests, get_train_val_split
+## 2. Final Prediction Model & Decision Policy
 
-trips_clean = clean_requests(trips, is_training=True)
-train_df, val_df = get_train_val_split(trips_clean)
-# Or extract (X, y) directly:
-X_train, y_train, X_val, y_val = get_train_val_split(trips_clean, as_xy=True)
+- **Final Model (`predict.py` + `model.joblib`):** `HistGradientBoostingClassifier(random_state=0)` wrapped in a `scikit-learn==1.8.0` `ColumnTransformer` + `Pipeline` using `prep.clean_requests(..., is_training=False)` to standardize legacy zone names (`Agouza` -> `Agouza District`, `Badr City` -> `Badr City District`), repair post-`2026-08-26` `distance_km` miles-to-km unit shifts ($\times 1.609344$), strip leakage columns, and impute missing values.
+  - Chronological validation (`2026-08-12` to `2026-08-25`): **ROC-AUC = 0.9393**, **Recall@15% = 0.6113** (95% bootstrap CI: `[0.5843, 0.6381]`), **Brier = 0.0705**. Outperforms Logistic Regression (`0.8439`), scaled kNN (`0.8621`), Local-k (`0.8875`), and MLPClassifier (`0.9226`), so `nn_decision` is `"do_not_deploy"`.
+- **Final Decision Policy (`policy.py` — `proposed`):** Lagrangian shadow-price sweep on budget ($\lambda \ge 0$, maximizing $\text{EIB} - \lambda \cdot \text{cost}$ with safe budget-fitting downgrade) followed by a deterministic marginal-benefit-per-EGP upgrade pass, strictly respecting capacity ($\lfloor 0.15 N \rfloor$), budget ($3 N$ EGP), and `REASSIGN_DRIVER` eligibility ($\text{eta\_estimate\_min} > 5$).
+  - On the public holdout ($N = 2,782$, capacity $= 417$, budget $= 8,346$ EGP), `proposed` achieves **9,930.04 EGP** estimated incremental benefit (simulated under `DECISION_RULES.json` assumptions) using all `417 / 417` slots and `8,345 / 8,346` EGP (`200 OFFER_INCENTIVE`, `126 REASSIGN_DRIVER`, `91 CONTACT_CUSTOMER`), outperforming `cost_aware` (`9,257.56` EGP), `top_risk_contact` (`3,849.79` EGP), and `no_action` (`0.00` EGP).
+- **Operational Recommendation:** Deploy `predict.py` + `policy.py` with individual pre-request `customer_history.csv` failure-loss estimates (do **not** replace individual loss with cluster averages, which reduced simulated benefit by `487.50` EGP on `recent_labelled.csv`), and review midtown dispatch triggers where `83.9%` of failures fall outside the global top-15% risk band.
+
+---
+
+## 3. How to Reproduce & Verify
+
+```bash
+# 1. Build customer history from data pack
+python build_history.py CairoGo_pack_v00
+
+# 2. Generate holdout predictions and decisions
+python predict.py --input CairoGo_pack_v00/holdout_inputs.csv --output holdout_predictions.csv
+python policy.py --input CairoGo_pack_v00/holdout_inputs.csv --predictions holdout_predictions.csv --output decisions.csv --summary dashboard/summary.json
+
+# 3. Run FastAPI service (or build Docker image)
+uvicorn service.app:app --host 127.0.0.1 --port 8000
+python service/test_request.py http://127.0.0.1:8000 CairoGo_pack_v00/holdout_inputs.csv
+
+# 4. Run Streamlit dashboard
+streamlit run dashboard/app.py
 ```
-Every model (Logistic, HGB, kNN, Local-k, MLP), probability calibration check, and policy test must be fitted strictly on `train_df` and evaluated on `val_df`.
-
----
-
-## 3. Shared Preprocessing Module (`prep.py`)
-
-All team members must import and use `clean_requests` from `prep.py`. Nobody writes custom or duplicate cleaning logic.
-
-```python
-from prep import clean_requests
-
-# For historical training data:
-trips_clean = clean_requests(raw_trips_df, is_training=True)
-
-# For holdout inputs or recent requests:
-test_clean = clean_requests(raw_holdout_df, is_training=False)
-```
-
-### What `clean_requests(df)` does:
-1. **Fixes Zone Names:** Standardizes legacy zone names from `zones.csv`:
-   * `"Agouza"` $\to$ `"Agouza District"`
-   * `"Badr City"` $\to$ `"Badr City District"`
-2. **Repairs Unit Shift:** Automatically converts `distance_km` from **miles to kilometers** ($\times 1.609344$) for all requests on or after `2026-08-26`, as well as incoming production/holdout inputs.
-3. **Drops Target Leakage:** Strips post-request columns (`actual_trip_time_min`, `cancel_reason`, `fare_final`, `support_ticket_flag`).
-4. **Handles Missing Values:** Imputes missing `weather` (`'unknown'`) and flags missing driver ratings (`rating_isna = 1`).
-
----
-
-## 4. Summary of Member A Results (`results.json`)
-
-### Task 1 — Data Audit
-* **1a. Join:**
-  * `unmatched_before`: `0.090317` (2,455 rows, ~9.03%)
-  * `unmatched_zones`: `["Agouza", "Badr City"]`
-  * `fix`: `"Mapped legacy pickup-zone names to current zone names using zones.csv"`
-* **1b. Unit Shift:**
-  * `field`: `"distance_km"`
-  * `day_estimate`: `"2026-08-26"`
-  * *Cause:* Rollout of new app version changed measurement from km to miles ($1\text{ mile} \approx 1.60934\text{ km}$).
-* **1c. Leakage:**
-  * `columns_removed`: `["actual_trip_time_min", "cancel_reason", "fare_final", "support_ticket_flag"]`
-  * `single_feature_auc`:
-    * `actual_trip_time_min`: `1.0` (missing on all failed trips)
-    * `cancel_reason`: `1.0` (present only on failed trips)
-    * `fare_final`: `1.0` (missing on all failed trips)
-    * `support_ticket_flag`: `0.6173` (filed more often after failures)
-* **1d. Confounding (Simpson's Paradox):**
-  * `global_slope`: `-0.1897` min/km
-  * `within_slope`: `0.4546` min/km (weighted: `0.4672` min/km)
-  * `confounder`: `"zone_type"`
-  * *Mechanism:* Downtown pickups are short but heavily congested (slow), while airport/suburb pickups are long highway trips (fast). Conditioning on `zone_type` reveals the true positive slope (+0.34 to +0.62 min/km).
-
-### Task 2 — Missingness
-* `weather_missing_share`: `0.0440` (4.40%)
-* `weather_missing_fail_diff`: `0.0166` (negligible difference, random / MCAR)
-* `rating_missing_share`: `0.1191` (11.91% in trips)
-* `rating_missing_fail_diff`: `0.0441` (unrated new drivers have 25.1% fail rate vs 20.7% for rated)
-* `interpretation`: `"informative"` (Missing Not At Random — unrated drivers fail +4.4% more).
-
-### Task 6 — Recent Period Audit & Repair
-* `recall_before_fix`: `0.2709` (27.09% on raw `recent_labelled.csv`)
-* `recall_after_fix`: `0.6409` (64.09% after multiplying `distance_km * 1.609344`)
-* `improvement`: `+0.3700` (+37.0 percentage points)
-
----
-
-## 5. Instructions for Member B (`predict.py`)
-
-To ensure that `predict.py` maintains high performance on hidden holdout evaluation batches (which were collected in September 2026, post-app version rollout):
-
-1. **Import `clean_requests`:**
-   ```python
-   from prep import clean_requests
-   ```
-2. **Apply in pipeline before scoring:**
-   ```python
-   df_clean = clean_requests(raw_input_df, is_training=False)
-   p_fail = model.predict_proba(df_clean)[:, 1]
-   ```
-   This automatically multiplies `distance_km` by `1.609344` and resolves legacy zone names.

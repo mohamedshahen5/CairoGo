@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CairoGo Operations Dashboard</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #f1f5f9; color: #0f172a; padding: 18px 22px; font-size: 13px; line-height: 1.4; }
+  .header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .header h1 { font-size: 20px; font-weight: 700; color: #0f172a; }
+  .header .meta { font-size: 12px; color: #475569; }
+  .sim-banner { background: #fef3c7; border-left: 4px solid #d97706; color: #78350f; padding: 8px 12px; border-radius: 6px; margin-bottom: 12px; font-weight: 600; font-size: 12.5px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+  .kpi { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 14px; }
+  .kpi .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; font-weight: 600; }
+  .kpi .val { font-size: 20px; font-weight: 700; color: #0f172a; margin-top: 2px; }
+  .kpi .sub { font-size: 11px; color: #475569; margin-top: 2px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; }
+  .card h2 { font-size: 14px; font-weight: 700; color: #1e293b; margin-bottom: 8px; border-bottom: 1px solid #f1f5f9; padding-bottom: 5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: left; color: #475569; font-weight: 600; border-bottom: 1px solid #cbd5e1; padding: 4px 6px; font-size: 11px; }
+  td { padding: 4px 6px; border-bottom: 1px solid #f1f5f9; }
+  th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.highlight { background: #ecfeff; font-weight: 600; }
+  td.strong { font-weight: 700; color: #0f766e; }
+  .note { font-size: 11.5px; color: #475569; margin-top: 6px; }
+  .badge { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 600; }
+  .badge-inc { background: #ccfbf1; color: #115e59; }
+  .badge-rea { background: #e0f2fe; color: #075985; }
+  .badge-con { background: #e0e7ff; color: #3730a3; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .bars { margin-top: 10px; }
+  .bar-row { display: grid; grid-template-columns: 140px 1fr 90px; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 11.5px; }
+  .bar-track { background: #e2e8f0; height: 12px; border-radius: 6px; overflow: hidden; }
+  .bar-fill { background: #64748b; height: 100%; border-radius: 6px; }
+  .bar-fill.primary { background: #0f766e; }
+  .bar-val { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .rec { background: #ecfdf5; border-left: 4px solid #059669; color: #064e3b; padding: 10px 14px; border-radius: 6px; font-size: 12.5px; }
+  .rec strong { color: #065f46; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <h1>CairoGo Operations — Failure Risk &amp; Constrained Dispatch Dashboard</h1>
+    <div class="meta">Team ID: 20236025 | Pack v0 | Rules: V4</div>
+  </div>
+
+  <div class="sim-banner">
+    ESTIMATED BENEFIT (SIMULATED): All EGP figures below are simulation estimates under published DECISION_RULES.json assumptions — not observed causal effects or realised profit.
+  </div>
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="label">Holdout Requests</div>
+      <div class="val">2,782</div>
+      <div class="sub">Mean predicted p_fail: 20.5%</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Capacity Used (15% cap)</div>
+      <div class="val">417 / 417</div>
+      <div class="sub">100.0% of allowed interventions</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Budget Used (3 EGP/req)</div>
+      <div class="val">8,345 / 8,346 EGP</div>
+      <div class="sub">99.99% budget utilization</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Est. Benefit (Simulated)</div>
+      <div class="val">9,930.04 EGP</div>
+      <div class="sub">+672.48 EGP vs cost_aware</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>1. Failure-Risk Summary &amp; Chronological Model Comparison</h2>
+      <table>
+        <thead><tr><th>Model</th><th class="num">ROC-AUC</th><th class="num">Recall@15%</th><th class="num">Brier</th><th class="num">Cost</th></tr></thead>
+        <tbody><tr class="highlight"><td>HistGradientBoosting (Deployed)</td><td class='num'>0.9393</td><td class='num'>0.6113</td><td class='num'>0.0705</td><td class='num'>0.2214</td></tr><tr><td>MLPClassifier (64, 32, scaled)</td><td class='num'>0.9226</td><td class='num'>0.6023</td><td class='num'>—</td><td class='num'>—</td></tr><tr><td>Local-k kNN (from scratch)</td><td class='num'>0.8875</td><td class='num'>0.5563</td><td class='num'>0.0927</td><td class='num'>0.2965</td></tr><tr><td>Fixed kNN (k=11, scaled)</td><td class='num'>0.8621</td><td class='num'>0.4962</td><td class='num'>0.1097</td><td class='num'>0.3675</td></tr><tr><td>Logistic Regression</td><td class='num'>0.8439</td><td class='num'>0.4105</td><td class='num'>0.1224</td><td class='num'>0.3815</td></tr></tbody>
+      </table>
+      <div class="note">
+        <strong>Final model:</strong> HistGradientBoosting (<code>nn_decision = do_not_deploy</code>) &bull;
+        <strong>Val Recall@15% 95% CI:</strong> [0.5843, 0.6381] &bull;
+        <strong>Platt calibration Brier:</strong> 0.0718 &rarr; 0.0723 &bull;
+        <strong>Highest miss rate:</strong> midtown (83.9%)
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Prioritized Requests &amp; Recommended Actions (Top 10)</h2>
+      <table>
+        <thead><tr><th class="num">trip_id</th><th>Action</th><th class="num">p_fail</th><th class="num">Trips</th><th class="num">Est. Loss</th><th class="num">Est. Benefit (Sim.)</th></tr></thead>
+        <tbody><tr><td class='num'>131587</td><td><span class='badge badge-inc'>OFFER_INCENTIVE</span></td><td class='num'>0.9852</td><td class='num'>15</td><td class='num'>200</td><td class='num strong'>78.37</td></tr><tr><td class='num'>131586</td><td><span class='badge badge-inc'>OFFER_INCENTIVE</span></td><td class='num'>0.9823</td><td class='num'>15</td><td class='num'>200</td><td class='num strong'>78.05</td></tr><tr><td class='num'>132899</td><td><span class='badge badge-inc'>OFFER_INCENTIVE</span></td><td class='num'>0.9819</td><td class='num'>17</td><td class='num'>200</td><td class='num strong'>78.01</td></tr><tr><td class='num'>130776</td><td><span class='badge badge-inc'>OFFER_INCENTIVE</span></td><td class='num'>0.9719</td><td class='num'>16</td><td class='num'>200</td><td class='num strong'>76.91</td></tr><tr><td class='num'>133011</td><td><span class='badge badge-inc'>OFFER_INCENTIVE</span></td><td class='num'>0.9681</td><td class='num'>16</td><td class='num'>200</td><td class='num strong'>76.49</td></tr><tr><td class='num'>131291</td><td><span class='badge badge-inc'>OFFER_INCENTIVE</span></td><td class='num'>0.9586</td><td class='num'>21</td><td class='num'>200</td><td class='num strong'>75.45</td></tr><tr><td class='num'>132900</td><td><span class='badge badge-inc'>OFFER_INCENTIVE</span></td><td class='num'>0.9468</td><td class='num'>17</td><td class='num'>200</td><td class='num strong'>74.15</td></tr><tr><td class='num'>130759</td><td><span class='badge badge-inc'>OFFER_INCENTIVE</span></td><td class='num'>0.9385</td><td class='num'>18</td><td class='num'>200</td><td class='num strong'>73.23</td></tr><tr><td class='num'>133010</td><td><span class='badge badge-inc'>OFFER_INCENTIVE</span></td><td class='num'>0.9377</td><td class='num'>16</td><td class='num'>200</td><td class='num strong'>73.15</td></tr><tr><td class='num'>131665</td><td><span class='badge badge-inc'>OFFER_INCENTIVE</span></td><td class='num'>0.9351</td><td class='num'>23</td><td class='num'>200</td><td class='num strong'>72.86</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>3. Action Mix &amp; Policy Baselines Comparison (Simulated)</h2>
+      <table>
+        <thead><tr><th>Action Type</th><th class="num">Requests</th><th class="num">Share</th><th class="num">Total Cost</th></tr></thead>
+        <tbody><tr><td><span class='dot' style='background:#0f766e'></span>OFFER_INCENTIVE (30 EGP)</td><td class='num'>200</td><td class='num'>7.2%</td><td class='num'>6,000 EGP</td></tr><tr><td><span class='dot' style='background:#0369a1'></span>REASSIGN_DRIVER (15 EGP)</td><td class='num'>126</td><td class='num'>4.5%</td><td class='num'>1,890 EGP</td></tr><tr><td><span class='dot' style='background:#6366f1'></span>CONTACT_CUSTOMER (5 EGP)</td><td class='num'>91</td><td class='num'>3.3%</td><td class='num'>455 EGP</td></tr><tr><td><span class='dot' style='background:#94a3b8'></span>NO_ACTION (0 EGP)</td><td class='num'>2,365</td><td class='num'>85.0%</td><td class='num'>0 EGP</td></tr></tbody>
+      </table>
+      <div class="bars"><div class='bar-row'><div class='bar-lbl'>No Action</div><div class='bar-track'><div class='bar-fill' style='width:0.0%'></div></div><div class='bar-val'>0.00 EGP</div></div><div class='bar-row'><div class='bar-lbl'>Top-15% Contact</div><div class='bar-track'><div class='bar-fill' style='width:38.8%'></div></div><div class='bar-val'>3,849.79 EGP</div></div><div class='bar-row'><div class='bar-lbl'>Cost-Aware Greedy</div><div class='bar-track'><div class='bar-fill' style='width:93.2%'></div></div><div class='bar-val'>9,257.56 EGP</div></div><div class='bar-row'><div class='bar-lbl'>Proposed (Lagrangian)</div><div class='bar-track'><div class='bar-fill primary' style='width:100.0%'></div></div><div class='bar-val'>9,930.04 EGP</div></div></div>
+    </div>
+
+    <div class="card">
+      <h2>4. Customer Segments (K-Means, k=5) &amp; Holdout Allocation</h2>
+      <table>
+        <thead><tr><th class="num">Cluster</th><th>Segment Profile</th><th class="num">Holdout Req.</th><th class="num">Mean Loss</th><th class="num">Actioned</th></tr></thead>
+        <tbody><tr><td class='num'>-1</td><td>Unseen / New Customers</td><td class='num'>107</td><td class='num'>52.52</td><td class='num'>3.7%</td></tr><tr><td class='num'>0</td><td>Rush-hour riders</td><td class='num'>295</td><td class='num'>85.73</td><td class='num'>9.5%</td></tr><tr><td class='num'>1</td><td>Night riders</td><td class='num'>373</td><td class='num'>89.79</td><td class='num'>17.2%</td></tr><tr><td class='num'>2</td><td>Long-distance riders</td><td class='num'>274</td><td class='num'>96.35</td><td class='num'>10.9%</td></tr><tr><td class='num'>3</td><td>Occasional off-peak riders</td><td class='num'>321</td><td class='num'>73.05</td><td class='num'>12.8%</td></tr><tr><td class='num'>4</td><td>Loyal regulars</td><td class='num'>1,412</td><td class='num'>142.82</td><td class='num'>17.7%</td></tr></tbody>
+      </table>
+      <div class="note">
+        <strong>Segment policy test (recent_labelled):</strong> Without segments = <strong>9,870.50 EGP</strong> vs.
+        With segment avg loss = <strong>9,383.00 EGP</strong>
+        (diff = -487.50 &plusmn; 223.52, claim: <strong>hurts</strong>).
+      </div>
+    </div>
+  </div>
+
+  <div class="rec">
+    <strong>5. Business Recommendation:</strong> Deploy the HistGradientBoosting risk model with the Lagrangian budget-priced policy using each customer's exact pre-request trip history (never cluster-average loss, which hurts simulated benefit by 487.50 EGP). Combining 200 incentives, 126 driver reassignments, and 91 customer calls uses all 417 dispatch slots within the 8,346 EGP budget for <strong>9,930.04 EGP simulated benefit</strong>; additionally, review midtown dispatch triggers where 83.9% of failures occur outside the global top 15% risk band.
+  </div>
+</body>
+</html>

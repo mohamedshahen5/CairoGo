@@ -1,5 +1,5 @@
 {
-  "team_id": "20236084",
+  "team_id": "20236025",
   "version": 0,
   "self_reported_holdout_recall": 0.6112531969309463,
   "join": {
@@ -55,10 +55,10 @@
     },
     "knn_fixed": {
       "k": 11,
-      "auc": 0.8884698759366446,
-      "recall_at_15": 0.5728900255754475,
-      "brier": 0.09041106188245573,
-      "cost": 0.28880045480386585
+      "auc": 0.8621211356396106,
+      "recall_at_15": 0.4961636828644501,
+      "brier": 0.10968854392287126,
+      "cost": 0.3675383740761797
     },
     "nn": {
       "auc": 0.9226083310898731,
@@ -68,21 +68,193 @@
         32
       ],
       "early_stopping": true
+    },
+    "local_k": {
+      "auc": 0.8875,
+      "recall_at_15": 0.5563,
+      "brier": 0.0927,
+      "cost": 0.2965
     }
   },
-  "knn_scaling": "unscaled",
+  "knn_scaling": "scaled",
   "investigation": {
     "recall_before_fix": 0.2709,
     "recall_after_fix": 0.6409
   },
-  "local_k": {},
-  "segment_interpretations": {},
-  "review_disagreements": [],
+  "local_k": {
+    "k_selected_on": "train_only",
+    "n_resamples": 5,
+    "delta_cost_mean": 0.0139,
+    "delta_cost_std": 0.005,
+    "claim": "worse",
+    "mean_k_by_zone_type": {
+      "airport": 15.1,
+      "downtown": 16.65,
+      "midtown": 21.98,
+      "new_city": 16.45,
+      "suburb": 15.72
+    },
+    "failure_case_trip_ids": [
+      123749,
+      125281,
+      126957
+    ],
+    "failure_reasons": [
+      "While its 3 nearest training points all had a consensus of 0 with small k values (5, 3, 3), the fixed k=21 model averaged a wider neighbourhood in which 38% of trips failed, which is why it would have flagged this trip and Local-k did not.",
+      "This trip is a long and expensive request at high surge (22.7 km, 236 EGP, surge 1.8), which is a combination that few training trips share; contrarily to typical requests, its nearest neighbours were not truly similar, and their consensus was based on only k=3 successful trips.",
+      "Both Local-k and the fixed k=21 model predicted zero risk, since none of its nearest training trips failed; on the other hand, the trip still failed, which suggests the cause was something the request features do not record."
+    ]
+  },
+  "segment_interpretations": {
+    "0": "Rush-hour riders (16.0% of training customers): 87% of trips at peak times, highest surge (1.53), lowest failure rate (5%).",
+    "1": "Night riders (17.9% of training customers): 86% of trips between 10 pm and 5 am, cheap fares (81 EGP), 23% failure rate.",
+    "2": "Long-distance riders (13.7% of training customers): longest trips (19.4 km), highest fares (162 EGP), highest failure rate (28%).",
+    "3": "Occasional off-peak riders (22.2% of training customers): fewest requests (2.35), mostly bronze tier (avg 0.24), newest (158 days), 25% failure rate.",
+    "4": "Loyal regulars (30.3% of training customers): most requests (8.5 each), mostly silver/gold tier (avg 1.67), longest tenure (197 days), 18% failure rate."
+  },
+  "review_disagreements": [
+    {
+      "review_id": "c5b128e1f6",
+      "nb_pred": "Very bad",
+      "svm_pred": "Very good",
+      "why": "NB was pulled to 'Very bad' by complaint phrases like 'on hold' and 'called to', whereas the SVM weighted the praise words 'good' and 'delicious' more heavily."
+    },
+    {
+      "review_id": "c8b13a1b6d",
+      "nb_pred": "Very bad",
+      "svm_pred": "Excellent",
+      "why": "The review is very short, so NB relied on complaint phrases 'no food' and '35 minutes', but the SVM only had weak evidence and leaned on the word 'judge'."
+    },
+    {
+      "review_id": "521fe339fa",
+      "nb_pred": "Very good",
+      "svm_pred": "Bad",
+      "why": "While the SVM used the negation phrase 'wasn't impressed' to predict 'Bad', NB was influenced by common words like 'the', 'and' and 'dine' found in many positive reviews."
+    },
+    {
+      "review_id": "4ec6787e11",
+      "nb_pred": "Good",
+      "svm_pred": "Excellent",
+      "why": "NB treated 'stars for' and 'where was' as signs of a middling review; contrarily, the SVM picked up 'love this', which is a phrasing that strongly indicates the top rating."
+    },
+    {
+      "review_id": "aa35360ad4",
+      "nb_pred": "Good",
+      "svm_pred": "Bad",
+      "why": "NB was pulled to 'Good' by the polite opening 'is ok', while the SVM caught the real complaint in 'overpriced' and predicted 'Bad'."
+    }
+  ],
   "nn_scaling": {
     "auc_scaled": 0.9226083310898731,
     "auc_unscaled": 0.9115223654297722
   },
   "nn_decision": "do_not_deploy",
-  "segmentation": {},
-  "decision": {}
+  "segmentation": {
+    "method": "kmeans",
+    "k": 5,
+    "features": [
+      "log_n_requests",
+      "fail_rate",
+      "avg_fare",
+      "avg_distance",
+      "avg_surge",
+      "night_share",
+      "peak_share",
+      "tenure_days",
+      "tier_num"
+    ],
+    "scaled": true,
+    "silhouette": 0.188,
+    "stability_ari": 0.982,
+    "stability_method": "mean ARI between the final model (seed 42) and 5 reruns with seeds 1-5, n_init=10"
+  },
+  "decision": {
+    "rules_version": "V4",
+    "policy_name": "lagrangian_budget_priced_upgrade",
+    "public_holdout": {
+      "n_requests": 2782,
+      "capacity": 417,
+      "budget": 8346,
+      "n_actions": 417,
+      "total_cost": 8345,
+      "est_benefit": {
+        "no_action": 0.0,
+        "top_risk_contact": 3849.79,
+        "cost_aware": 9257.56,
+        "proposed": 9930.04
+      }
+    },
+    "segments_analysis": {
+      "validation": "recent_labelled (HGB trained on trips.csv, customer history from trips.csv only)",
+      "policy_without_segments_sim": 9870.5,
+      "policy_with_segments_sim": 9383.0,
+      "difference": -487.5,
+      "difference_std": 223.52,
+      "claim": "hurts",
+      "explanation": "Replacing each customer's exact historical failure loss with their cluster's average failure loss discards known pre-request loyalty information, causing the policy to over-spend on lower-value requests in loyal clusters and under-treat loyal customers in other clusters, reducing simulated benefit by 487.50 EGP (> 2 bootstrap stds).",
+      "segment_table": [
+        {
+          "cluster": -1,
+          "n_requests": 107,
+          "mean_est_loss": 52.52,
+          "share_actioned": 0.0374
+        },
+        {
+          "cluster": 0,
+          "n_requests": 295,
+          "mean_est_loss": 85.73,
+          "share_actioned": 0.0949
+        },
+        {
+          "cluster": 1,
+          "n_requests": 373,
+          "mean_est_loss": 89.79,
+          "share_actioned": 0.1716
+        },
+        {
+          "cluster": 2,
+          "n_requests": 274,
+          "mean_est_loss": 96.35,
+          "share_actioned": 0.1095
+        },
+        {
+          "cluster": 3,
+          "n_requests": 321,
+          "mean_est_loss": 73.05,
+          "share_actioned": 0.1277
+        },
+        {
+          "cluster": 4,
+          "n_requests": 1412,
+          "mean_est_loss": 142.82,
+          "share_actioned": 0.1771
+        }
+      ]
+    },
+    "calibration": {
+      "method": "Platt scaling (logistic regression on log-odds)",
+      "split": "chronological 50/50 split of validation set (2026-08-12..18 fit, 2026-08-19..25 eval)",
+      "brier_before": 0.0718,
+      "brier_after": 0.0723
+    },
+    "uncertainty": {
+      "metric": "recall_at_15",
+      "point": 0.61,
+      "ci_low": 0.5843,
+      "ci_high": 0.6381,
+      "method": "bootstrap",
+      "n_resamples": 500
+    },
+    "error_by_group": {
+      "group": "pickup_zone_type",
+      "miss_rate": {
+        "airport": 0.2921,
+        "downtown": 0.32,
+        "midtown": 0.8392,
+        "new_city": 0.1833,
+        "suburb": 0.25
+      },
+      "worst_group": "midtown"
+    }
+  }
 }

@@ -1,0 +1,15 @@
+{
+ "n_requests": 2782,
+ "capacity": 417,
+ "budget": 8346.0,
+ "n_actions": 417,
+ "actions_by_type": {
+  "NO_ACTION": 2365,
+  "CONTACT_CUSTOMER": 91,
+  "REASSIGN_DRIVER": 126,
+  "OFFER_INCENTIVE": 200
+ },
+ "total_cost": 8345.0,
+ "est_benefit_total": 9930.04,
+ "note": "estimated benefit under published assumptions - simulated, not observed profit"
+}
